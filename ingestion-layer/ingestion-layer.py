@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import time
 import aiocoap.resource as resource
 import aiocoap
 from kafka import KafkaProducer
@@ -68,6 +69,7 @@ class EdgeReceiverDataListener(resource.Resource):
 
 
 if __name__ == "__main__":
+    time.sleep(1)
     try:
         asyncio.run(main())
     except KeyboardInterrupt:

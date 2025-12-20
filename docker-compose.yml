@@ -20,7 +20,15 @@ services:
     networks:
       - udite-network
 
-
+  sensors-service:
+    build: ./sensors/
+    environment:
+      - PYTHONUNBUFFERED=1
+      - COAP_SERVER_IP=edge-receiver:5683
+      - SENSOR_ID=SENSOR_01
+      - SENSORS_PUBLISH_DELAY=5
+    networks:
+      - udite-network
   # Strato Edge
   edge-receiver:
     build: ./edge-receiver
@@ -30,6 +38,8 @@ services:
       - udite-network
     ports:
       - "5683:5683/udp"
+    depends_on:
+      - sensors-service
 
   ingestion-layer:
     build: ./ingestion-layer
@@ -41,6 +51,8 @@ services:
       - "5684:5684/udp"   # Porte cambiate da 5683 a 5684 per evitare conflitti
     depends_on:
       - kafka
+      - edge-receiver
+
 
   # Microservizio Meteo con Ridondanza
   ms-weather-service:
@@ -54,12 +66,43 @@ services:
       - udite-network
     depends_on:
       - kafka
+      - ingestion-layer
+
+  digital-twin-engine:
+    build: ./digital-twin-engine
+    command: python digital-twin.py
+    environment:
+      - PYTHONUNBUFFERED=1
+    networks:
+      - udite-network
+    depends_on:
+      - influxdb
+      - ms-weather-service
+
 
   # Digital Twin Engine: Persistenza
   influxdb:
     image: influxdb:2.0
+    networks:
+      - udite-network
     ports:
       - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: "admin"
+      DOCKER_INFLUXDB_INIT_PASSWORD: "admin1234"
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN_FILE: /run/secrets/influxdb2-admin-token
+      DOCKER_INFLUXDB_INIT_ORG: digital-twin-org
+      DOCKER_INFLUXDB_INIT_BUCKET: weather_data_bucket
+    secrets:
+      - influxdb2-admin-token
+    volumes:
+      - type: volume
+        source: influxdb2-data
+        target: /var/lib/influxdb2
+      - type: volume
+        source: influxdb2-config
+        target: /etc/influxdb2
 
   # Digital Twin Engine: Visualizzazione
   grafana:
@@ -69,17 +112,7 @@ services:
     depends_on:
       - influxdb
 
-  sensors-service:
-    build: ./sensors/
-    environment:
-      - PYTHONUNBUFFERED=1
-      - COAP_SERVER_IP=edge-receiver:5683
-      - SENSOR_ID=SENSOR_01
-      - SENSORS_PUBLISH_DELAY=5
-    networks:
-      - udite-network
-    depends_on:
-      - edge-receiver
+
 
 
 networks:
@@ -88,3 +121,11 @@ networks:
     ipam:
       config:
         - subnet: 20.0.0.0/16
+
+secrets:
+  influxdb2-admin-token:
+    file: ~/.env.influxdb2-admin-token
+
+volumes:
+  influxdb2-data:
+  influxdb2-config:
