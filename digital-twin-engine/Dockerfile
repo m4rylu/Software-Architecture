@@ -7,4 +7,4 @@ RUN pip install influxdb-client
 
 COPY . .
 
-CMD ["python", "digital_twin_engine.py"]
+CMD ["python", "digital_twin.py"]

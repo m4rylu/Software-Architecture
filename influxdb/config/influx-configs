@@ -1,0 +1,20 @@
+[default]
+  url = "http://localhost:8086"
+  token = "6dwzH9bN0PfTV42QXoruZNlQDjtlOB1Wm1Yzy85-jtONWb3jxcKY40Szi_X7JlM_oftLYTJcEyNdP6ZCr4M-MA=="
+  org = "digital-twin-org"
+  active = true
+# 
+# [eu-central]
+#   url = "https://eu-central-1-1.aws.cloud2.influxdata.com"
+#   token = "XXX"
+#   org = ""
+# 
+# [us-central]
+#   url = "https://us-central1-1.gcp.cloud2.influxdata.com"
+#   token = "XXX"
+#   org = ""
+# 
+# [us-west]
+#   url = "https://us-west-2-1.aws.cloud2.influxdata.com"
+#   token = "XXX"
+#   org = ""

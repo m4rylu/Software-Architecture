@@ -6,16 +6,26 @@ from influxdb_client.client.write_api import SYNCHRONOUS
 
 bucket = "weather_data_bucket"
 org = "digital-twin-org"
-token = "7JZEGN4ZmZWtIDzoQa_HIYI4oB3CZ1YZttcGQHvv0flQjdDXdW_g_53XCgM6czT5O1gJ8CSDjoZQX32FbeosUg=="
+token = "6dwzH9bN0PfTV42QXoruZNlQDjtlOB1Wm1Yzy85-jtONWb3jxcKY40Szi_X7JlM_oftLYTJcEyNdP6ZCr4M-MA=="
 # Store the URL of your InfluxDB instance
 url="http://influxdb:8086"
+
+def get_sensor_position(sensor_id):
+    # Mappa fittizia di posizioni dei sensori
+    sensor_positions = {
+        "SENSOR_01": (42.3668, 13.3405), # Laquila coppito
+        "SENSOR_02": (42.3716, 13.3598), # laquila pettino
+        "SENSOR_03": (42.3507, 13.3967), # laquila centro
+        "SENSOR_04": (42.3407, 13.4257), # laquila palombara
+    }
+    return sensor_positions.get(sensor_id, (0.0, 0.0))  # Default a (0.0, 0.0) se non trovato
 
 if (__name__ == "__main__"):
     # Wait for Kafka to be ready
     max_retries = 30
     retry_count = 0
     consumer = None
-    
+    print("Connecting to Kafka...")
     while retry_count < max_retries:
         try:
             consumer = kafka.KafkaConsumer(
@@ -61,9 +71,26 @@ if (__name__ == "__main__"):
             wind = a['wind']
             pressure = a['pressure']
             timestamp = a['timestamp']
-            data = f"weather_data,sensor_id={sensorId} temperature={temperature},humidity={humidity},rain_intensity={rain_intensity},wind={wind},pressure={pressure}"
+            position = get_sensor_position(sensorId)
+            data = {
+                "measurement": "weather_measurement",
+                "tags": {
+                    "sensor_id": sensorId,
+                },
+                "fields": {
+                    "temperature": temperature,
+                    "humidity": humidity,
+                    "rain_intensity": rain_intensity,
+                    "wind": wind,
+                    "pressure": pressure,
+                    "position_lat": position[0],
+                    "position_lon": position[1]
+                },
+                "time": timestamp
+            }
             write_api.write(bucket=bucket, org=org, record=data)
             print (msg)
     print("Digital Twin Engine Stopped.")
     while True:
           time.sleep(1)
+
