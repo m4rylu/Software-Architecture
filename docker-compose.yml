@@ -9,14 +9,20 @@ services:
       KAFKA_PROCESS_ROLES: "broker,controller"
       KAFKA_NODE_ID: "1"
       KAFKA_LISTENERS: "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092"
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
       KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
       KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
-      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092"
+      
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
       CONFLUENT_SUPPORT_METRICS_ENABLE: "false"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/9092"]
+      interval: 1s
+      timeout: 3s
+      retries: 5
     networks:
       - udite-network
 
@@ -49,6 +55,8 @@ services:
       - udite-network
     ports:
       - "5684:5684/udp"   # Porte cambiate da 5683 a 5684 per evitare conflitti
+    healthcheck:
+      retries: 5
     depends_on:
       - kafka
       - edge-receiver
@@ -64,6 +72,8 @@ services:
       replicas: 2 # Implementa la replica attiva
     networks:
       - udite-network
+    healthcheck:
+      retries: 5
     depends_on:
       - kafka
       - ingestion-layer
@@ -75,9 +85,17 @@ services:
       - PYTHONUNBUFFERED=1
     networks:
       - udite-network
+    healthcheck:
+      retries: 5
     depends_on:
-      - influxdb
-      - ms-weather-service
+      kafka:
+        condition: service_healthy
+      ingestion-layer:
+        condition: service_started
+      influxdb:
+        condition: service_started
+      ms-weather-service:
+        condition: service_started
 
 
   # Digital Twin Engine: Persistenza

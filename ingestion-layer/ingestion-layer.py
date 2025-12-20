@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import re
 import time
 import aiocoap.resource as resource
 import aiocoap
@@ -10,10 +11,28 @@ from kafka import KafkaProducer
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("CoAPServer")
 
-producer = KafkaProducer(
-    bootstrap_servers=['kafka:9092'],
+max_retries = 30
+retry_count = 0
+producer = None
+
+while retry_count < max_retries:
+    try:
+        producer = KafkaProducer(
+            bootstrap_servers=['kafka:9092'],
     value_serializer=lambda v: json.dumps(v).encode('utf-8')  # Serialize data to JSON
-)
+        )
+        print("Successfully connected to Kafka")
+        break
+    except Exception as e:
+        retry_count += 1
+        print(f"Failed to connect to Kafka (attempt {retry_count}/{max_retries}): {e}")
+        if retry_count < max_retries:
+            time.sleep(1)
+        else:
+            raise
+
+if producer is None:
+    raise Exception("Could not connect to Kafka after maximum retries")
 
 def send_to_ms(topic, data):
     producer.send(topic, data)

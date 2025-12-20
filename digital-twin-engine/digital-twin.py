@@ -11,13 +11,35 @@ token = "7JZEGN4ZmZWtIDzoQa_HIYI4oB3CZ1YZttcGQHvv0flQjdDXdW_g_53XCgM6czT5O1gJ8CS
 url="http://influxdb:8086"
 
 if (__name__ == "__main__"):
-    consumer: kafka.KafkaConsumer= kafka.KafkaConsumer(
-        'data_to_digital_twin', bootstrap_servers=['kafka:9092'],
-        auto_offset_reset='earliest',  # Start from the earliest message
-        enable_auto_commit=True,
-        group_id='data',
-        value_deserializer=lambda x: json.loads(x.decode('utf-8'))  # Deserialize data from JSON
-    )
+    # Wait for Kafka to be ready
+    max_retries = 30
+    retry_count = 0
+    consumer = None
+    
+    while retry_count < max_retries:
+        try:
+            consumer = kafka.KafkaConsumer(
+                'data_to_digital_twin', 
+                bootstrap_servers=['kafka:9092'],
+                auto_offset_reset='earliest',
+                enable_auto_commit=True,
+                group_id='data',
+                value_deserializer=lambda x: json.loads(x.decode('utf-8')),
+                connections_max_idle_ms=540000,
+                request_timeout_ms=40000
+            )
+            print("Successfully connected to Kafka")
+            break
+        except Exception as e:
+            retry_count += 1
+            print(f"Failed to connect to Kafka (attempt {retry_count}/{max_retries}): {e}")
+            if retry_count < max_retries:
+                time.sleep(1)
+            else:
+                raise
+    
+    if consumer is None:
+        raise Exception("Could not connect to Kafka after maximum retries")
 
     print("Starting Digital Twin Engine...")
 
@@ -26,6 +48,7 @@ if (__name__ == "__main__"):
    token=token,
    org=org
 )
+    print("Connected to InfluxDB")
     write_api = client.write_api(write_options=SYNCHRONOUS)
     # receive kafka stream data from microservices
     
