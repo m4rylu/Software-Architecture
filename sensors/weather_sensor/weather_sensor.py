@@ -10,8 +10,9 @@ load_dotenv()
 
 # --- CONFIGURAZIONE ---
 SENSOR_ID = os.getenv("SENSOR_ID", "SENSOR_01")
-COAP_SERVER_URI = f"coap://{os.getenv('COAP_SERVER_IP')}/data/{SENSOR_ID}"
-SENSORS_PUBLISH_DELAY = os.getenv("SENSORS_PUBLISH_DELAY", 5)
+COAP_SERVER_IP = os.getenv("COAP_SERVER_IP", "edge-receiver")
+COAP_SERVER_URI = f"coap://{COAP_SERVER_IP}/data"
+SENSORS_PUBLISH_DELAY = int(os.getenv("SENSORS_PUBLISH_DELAY", 5))
 
 current_rain_intensity=0.0
 
@@ -46,30 +47,22 @@ def get_humidity(hour):
         return round(random.uniform(60, 80), 1)
 
 def get_rain():
-    # Partiamo da intensità zero (strada asciutta)
     global current_rain_intensity
 
-    # Lanciamo un dado per decidere cosa succede
     chance = random.random()
 
     if current_rain_intensity == 0:
-        # Se è asciutto, c'è una piccola probabilità (5%) che inizi a piovere
         if chance < 0.05:
-            current_intensity = random.uniform(0.5, 2.0)  # Inizia piano
+            current_rain_intensity = random.uniform(0.5, 2.0)
     else:
-        # Se sta già piovendo, l'intensità può cambiare
-        # C'è il 70% di probabilità che la pioggia aumenti o diminuisca un po'
         if chance < 0.70:
-            variazione = random.uniform(-1.0, 1.5)  # Cambiamento casuale
+            variazione = random.uniform(-1.0, 1.5)
             current_rain_intensity += variazione
-        # C'è il 5% di probabilità che smetta di colpo
         elif chance > 0.95:
-            current_intensity = 0.0
+            current_rain_intensity = 0.0
 
-    # Teniamo il valore pulito: non sotto lo zero e massimo 50 (diluvio universale)
-    current_intensity = max(0.0, min(50.0, current_rain_intensity))
-
-    return round(current_intensity, 1)
+    current_rain_intensity = max(0.0, min(50.0, current_rain_intensity))
+    return round(current_rain_intensity, 1)
 
 
 def get_wind(rain_intensity):
@@ -127,6 +120,8 @@ async def send_data():
                 "timestamp": now.strftime("%H:%M:%S")
             }).encode('utf-8')
 
+            print(f"Preparando invio dati al server CoAP {COAP_SERVER_URI}...")
+
             # Spediamo via CoAP
             request = Message(code=PUT, payload=payload, uri=COAP_SERVER_URI)
             await protocol.request(request).response
@@ -139,6 +134,7 @@ async def send_data():
         await asyncio.sleep(SENSORS_PUBLISH_DELAY)
 
 
-if __name__ == "__main__":
+if (__name__ == "__main__"):
+    print("Avviando Weather Sensor...")
     asyncio.run(send_data())
 

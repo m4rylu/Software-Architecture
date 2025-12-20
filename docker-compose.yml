@@ -1,6 +1,62 @@
 services:
-  coap-server:
-    build: .
+  # Infrastruttura di Messaggistica
+  kafka:
+    image: confluentinc/cp-kafka:latest
+    ports:
+      - "9092:9092"
+
+  # Strato Edge
+  edge-receiver:
+    build: ./edge-receiver
+    environment:
+      - PYTHONUNBUFFERED=1
+    networks:
+      - udite-network
     ports:
       - "5683:5683/udp"
-    restart: always
+    command: python coap_server.py
+
+  # Microservizio Traffico con Ridondanza
+  traffic-service:
+    build: ./microservices
+    environment:
+    - PYTHONUNBUFFERED=1
+    command: python traffic_service.py
+    deploy:
+      replicas: 2 # Implementa la replica passiva (NFR7)
+    depends_on:
+      - kafka
+
+  # Digital Twin Engine: Persistenza
+  influxdb:
+    image: influxdb:2.0
+    ports:
+      - "8086:8086"
+
+  # Digital Twin Engine: Visualizzazione
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    depends_on:
+      - influxdb
+
+  sensors-service:
+    build: ./sensors/
+    environment:
+      - PYTHONUNBUFFERED=1
+      - COAP_SERVER_IP=edge-receiver:5683
+      - SENSOR_ID=SENSOR_01
+      - SENSORS_PUBLISH_DELAY=5
+    networks:
+      - udite-network
+    depends_on:
+      - edge-receiver
+
+
+networks:
+  udite-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.0.0/16
