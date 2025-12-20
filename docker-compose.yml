@@ -4,6 +4,22 @@ services:
     image: confluentinc/cp-kafka:latest
     ports:
       - "9092:9092"
+      - "9093:9093"
+    environment:
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_NODE_ID: "1"
+      KAFKA_LISTENERS: "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      CONFLUENT_SUPPORT_METRICS_ENABLE: "false"
+    networks:
+      - udite-network
+
 
   # Strato Edge
   edge-receiver:
@@ -23,15 +39,19 @@ services:
       - udite-network
     ports:
       - "5684:5684/udp"   # Porte cambiate da 5683 a 5684 per evitare conflitti
+    depends_on:
+      - kafka
 
-  # Microservizio Traffico con Ridondanza
-  ms-traffic-service:
+  # Microservizio Meteo con Ridondanza
+  ms-weather-service:
     build: ./microservices
     environment:
     - PYTHONUNBUFFERED=1
-    command: python traffic_service.py
+    command: python ms-weather_service.py
     deploy:
       replicas: 2 # Implementa la replica attiva
+    networks:
+      - udite-network
     depends_on:
       - kafka
 
@@ -67,4 +87,4 @@ networks:
     driver: bridge
     ipam:
       config:
-        - subnet: 10.0.0.0/16
+        - subnet: 20.0.0.0/16

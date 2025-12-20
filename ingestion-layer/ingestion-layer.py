@@ -3,11 +3,20 @@ import json
 import logging
 import aiocoap.resource as resource
 import aiocoap
+from kafka import KafkaProducer
 
 # Configure Logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("CoAPServer")
 
+producer = KafkaProducer(
+    bootstrap_servers=['kafka:9092'],
+    value_serializer=lambda v: json.dumps(v).encode('utf-8')  # Serialize data to JSON
+)
+
+def send_to_ms(topic, data):
+    producer.send(topic, data)
+    producer.flush()
 
 async def main():
     root = resource.Site()
@@ -41,6 +50,9 @@ class EdgeReceiverDataListener(resource.Resource):
 
             print(data)
             print( "\n" + "="*40)
+
+            # send data to Weather Service MS
+            send_to_ms('data', data)
             
             
             # 4. Success Response
