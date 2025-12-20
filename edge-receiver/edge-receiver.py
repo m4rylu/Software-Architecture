@@ -2,11 +2,24 @@ import asyncio
 import json
 import logging
 import aiocoap.resource as resource
+from aiocoap import Context, Message, PUT
 import aiocoap
 
 # Configure Logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("CoAPServer")
+
+async def send_data_to_ingestion_layer(json_payload):
+    protocol = await Context.create_client_context()
+    try:
+        print(f"Preparando invio dati all'ingestion layer...")
+
+        # Spediamo via CoAP
+        request = Message(code=PUT, payload=json_payload, uri="coap://ingestion-layer:5684/data")
+        await protocol.request(request).response
+
+    except Exception as e:
+        print(f"Errore: {e}")
 
 class WeatherDataResource(resource.Resource):
     """
@@ -21,6 +34,8 @@ class WeatherDataResource(resource.Resource):
             # 1. Decode Payload
             payload_str = request.payload.decode('utf-8')
             data = json.loads(payload_str)
+
+
             
             # 2. Extract Sensor ID from the JSON packet
             s_id = data.get('sensor_id', 'Unknown')
@@ -36,6 +51,9 @@ class WeatherDataResource(resource.Resource):
             print("="*40 + "\n")
 
             # 4. Success Response
+            # Forward payload to ingestion layer (async, non-blocking)
+            asyncio.create_task(send_data_to_ingestion_layer(request.payload))
+
             return aiocoap.Message(code=aiocoap.CHANGED, payload=b"Data saved")
             
         except json.JSONDecodeError:

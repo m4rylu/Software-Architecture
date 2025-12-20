@@ -8,10 +8,10 @@ WORKDIR /edge_receiver
 RUN pip install aiocoap
 
 # Copia il nostro file server.py dentro Docker
-COPY coap_server.py .
+COPY edge-receiver.py .
 
 # Apri la porta 5683 (importante: CoAP usa UDP, non TCP!)
 EXPOSE 5683/udp
 
 # Fai partire il server quando si accende il container
-CMD ["python", "coap_server.py"]
+CMD ["python", "edge-receiver.py"]
