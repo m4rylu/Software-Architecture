@@ -7,9 +7,12 @@ import os
 from influxdb_client.client.write_api import SYNCHRONOUS
 
 # Read configuration from environment variables
-token_file = os.getenv('INFLUXDB_TOKEN_FILE', '/run/secrets/influxdb2-admin-token')
-with open(token_file, 'r') as f:
-    token = f.read().strip()
+token = os.getenv('INFLUXDB_TOKEN')
+if not token:
+    # Fallback to reading from file if INFLUXDB_TOKEN_FILE is set
+    token_file = os.getenv('INFLUXDB_TOKEN_FILE', '/run/secrets/influxdb2-admin-token')
+    with open(token_file, 'r') as f:
+        token = f.read().strip()
 
 bucket = os.getenv('INFLUXDB_BUCKET', 'weather_data_bucket')
 org = os.getenv('INFLUXDB_ORG', 'digital-twin-org')

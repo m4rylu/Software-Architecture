@@ -101,14 +101,12 @@ services:
     command: python digital-twin.py
     environment:
       - PYTHONUNBUFFERED=1
-      - INFLUXDB_TOKEN_FILE=/run/secrets/influxdb2-admin-token
+      - INFLUXDB_TOKEN=Tg5LOG_4Q3QjvbE4tO15rOShO_gdOWt6OWwhNwYna_kjRDT0ABk35DeHOJk_Dnzna3jCPL7e0h9YH5fZ2141Iw==
       - INFLUXDB_URL=http://influxdb:8086
       - INFLUXDB_ORG=digital-twin-org
       - INFLUXDB_BUCKET=weather_data_bucket
     networks:
       - udite-network
-    secrets:
-      - influxdb2-admin-token
     volumes:
       - type: bind
         source: digital-twin-engine/digital-twin.py
@@ -129,7 +127,6 @@ services:
   # Digital Twin Engine: Persistenza
   influxdb:
     image: influxdb:2.0
-    user: "0:0"
     networks:
       - udite-network
     ports:
@@ -138,12 +135,10 @@ services:
       DOCKER_INFLUXDB_INIT_MODE: setup
       DOCKER_INFLUXDB_INIT_USERNAME: "admin"
       DOCKER_INFLUXDB_INIT_PASSWORD: "admin1234"
-      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN_FILE: /run/secrets/influxdb2-admin-token
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: "Tg5LOG_4Q3QjvbE4tO15rOShO_gdOWt6OWwhNwYna_kjRDT0ABk35DeHOJk_Dnzna3jCPL7e0h9YH5fZ2141Iw=="
       DOCKER_INFLUXDB_INIT_ORG: digital-twin-org
       DOCKER_INFLUXDB_INIT_BUCKET: weather_data_bucket
       DOCKER_INFLUXDB_INIT_RETENTION: 30d
-    secrets:
-      - influxdb2-admin-token
     volumes:
       - type: bind
         source: influxdb/data
