@@ -108,7 +108,7 @@ services:
       ingestion-layer:
         condition: service_started
       influxdb:
-        condition: service_started
+        condition: service_healthy
       ms-weather-service:
         condition: service_started
 

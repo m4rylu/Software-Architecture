@@ -1,3 +1,4 @@
+import string
 import time
 import kafka
 import influxdb_client
@@ -13,10 +14,11 @@ url="http://influxdb:8086"
 def get_sensor_position(sensor_id):
     # Mappa fittizia di posizioni dei sensori
     sensor_positions = {
-        "SENSOR_01": (42.3668, 13.3405), # Laquila coppito
+        "SENSOR_01": (42.36687577197939, 13.340578618518894), # Laquila coppito
         "SENSOR_02": (42.3716, 13.3598), # laquila pettino
         "SENSOR_03": (42.3507, 13.3967), # laquila centro
         "SENSOR_04": (42.3407, 13.4257), # laquila palombara
+
     }
     return sensor_positions.get(sensor_id, (0.0, 0.0))  # Default a (0.0, 0.0) se non trovato
 
@@ -73,18 +75,15 @@ if (__name__ == "__main__"):
             timestamp = a['timestamp']
             position = get_sensor_position(sensorId)
             data = {
-                "measurement": "weather_measurement",
-                "tags": {
-                    "sensor_id": sensorId,
-                },
+                "measurement": sensorId,
                 "fields": {
                     "temperature": temperature,
                     "humidity": humidity,
                     "rain_intensity": rain_intensity,
                     "wind": wind,
                     "pressure": pressure,
-                    "position_lat": position[0],
-                    "position_lon": position[1]
+                    "latitude": position[0],
+                    "longitude": position[1]
                 },
                 "time": timestamp
             }

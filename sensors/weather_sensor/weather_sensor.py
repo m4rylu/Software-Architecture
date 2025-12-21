@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # --- CONFIGURAZIONE ---
-SENSOR_ID = os.getenv("SENSOR_ID", "SENSOR_01")
+SENSOR_ID = "SENSOR_0" # verrà aggiunta una cifra da 1 a 4 tramite random
 COAP_SERVER_IP = os.getenv("COAP_SERVER_IP", "edge-receiver")
 COAP_SERVER_URI = f"coap://{COAP_SERVER_IP}/data"
 SENSORS_PUBLISH_DELAY = int(os.getenv("SENSORS_PUBLISH_DELAY", 5))
@@ -108,10 +108,10 @@ async def send_data():
             r = get_rain()
             p = get_pressure(r)
             w = get_wind(r)
-
+            
             # Creiamo il pacchetto JSON
             payload = json.dumps({
-                "sensor_id": SENSOR_ID,
+                "sensor_id": SENSOR_ID + str(random.randint(1,4)),
                 "temperature": t,
                 "humidity": h,
                 "rain_intensity": r,
