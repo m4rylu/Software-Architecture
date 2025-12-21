@@ -129,6 +129,7 @@ services:
   # Digital Twin Engine: Persistenza
   influxdb:
     image: influxdb:2.0
+    user: "0:0"
     networks:
       - udite-network
     ports:
