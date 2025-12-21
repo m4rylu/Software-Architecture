@@ -166,18 +166,20 @@ services:
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
-      - GF_INSTALL_PLUGINS=
     depends_on:
       - influxdb
     volumes:
+      # This persists the DB, plugins, and internal data
       - ./grafana:/var/lib/grafana
+      # This injects your Git-controlled configs into the system path
+      - ./grafana/provisioning:/etc/grafana/provisioning
 
 networks:
   udite-network:
     driver: bridge
     ipam:
       config:
-        - subnet: 20.0.0.0/16
+        - subnet: 21.0.0.0/16
 
 secrets:
   influxdb2-admin-token:

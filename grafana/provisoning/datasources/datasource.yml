@@ -1,0 +1,13 @@
+apiVersion: 1
+datasources:
+  - name: InfluxDB_V2
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    jsonData:
+      version: Flux
+      organization: digital-twin-org
+      defaultBucket: weather_data_bucket
+      tlsSkipVerify: true
+    secureJsonData:
+      token: mTg5LOG_4Q3QjvbE4tO15rOShO_gdOWt6OWwhNwYna_kjRDT0ABk35DeHOJk_Dnzna3jCPL7e0h9YH5fZ2141Iw==
