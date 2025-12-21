@@ -3,13 +3,17 @@ import time
 import kafka
 import influxdb_client
 import json
+import os
 from influxdb_client.client.write_api import SYNCHRONOUS
 
-bucket = "weather_data_bucket"
-org = "digital-twin-org"
-token = "6dwzH9bN0PfTV42QXoruZNlQDjtlOB1Wm1Yzy85-jtONWb3jxcKY40Szi_X7JlM_oftLYTJcEyNdP6ZCr4M-MA=="
-# Store the URL of your InfluxDB instance
-url="http://influxdb:8086"
+# Read configuration from environment variables
+token_file = os.getenv('INFLUXDB_TOKEN_FILE', '/run/secrets/influxdb2-admin-token')
+with open(token_file, 'r') as f:
+    token = f.read().strip()
+
+bucket = os.getenv('INFLUXDB_BUCKET', 'weather_data_bucket')
+org = os.getenv('INFLUXDB_ORG', 'digital-twin-org')
+url = os.getenv('INFLUXDB_URL', 'http://influxdb:8086')
 
 def get_sensor_position(sensor_id):
     # Mappa fittizia di posizioni dei sensori

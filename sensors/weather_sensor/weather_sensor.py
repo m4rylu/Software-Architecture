@@ -12,7 +12,7 @@ load_dotenv()
 SENSOR_ID = "SENSOR_0" # verrà aggiunta una cifra da 1 a 4 tramite random
 COAP_SERVER_IP = os.getenv("COAP_SERVER_IP", "edge-receiver")
 COAP_SERVER_URI = f"coap://{COAP_SERVER_IP}/data"
-SENSORS_PUBLISH_DELAY = int(os.getenv("SENSORS_PUBLISH_DELAY", 5))
+# SENSORS_PUBLISH_DELAY = int(os.getenv("SENSORS_PUBLISH_DELAY", 5))
 
 current_rain_intensity=0.0
 
@@ -131,7 +131,7 @@ async def send_data():
         except Exception as e:
             print(f"Errore: {e}")
 
-        await asyncio.sleep(SENSORS_PUBLISH_DELAY)
+        await asyncio.sleep(1)
 
 
 if (__name__ == "__main__"):
