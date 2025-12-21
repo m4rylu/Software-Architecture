@@ -1,3 +1,4 @@
 .idea
 grafana/plugins
 influxdb/data
+influxdb/config
