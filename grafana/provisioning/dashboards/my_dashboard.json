@@ -140,7 +140,7 @@
                   "vertical": "center"
                 },
                 "text": {
-                  "field": "humidity",
+                  "field": "temperature",
                   "fixed": "",
                   "mode": "field"
                 },
