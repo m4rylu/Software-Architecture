@@ -339,10 +339,6 @@
               {
                 "color": "green",
                 "value": 0
-              },
-              {
-                "color": "red",
-                "value": 80
               }
             ]
           }
@@ -362,7 +358,7 @@
         "orientation": "auto",
         "reduceOptions": {
           "calcs": [
-            "median"
+            "lastNotNull"
           ],
           "fields": "",
           "values": false
@@ -392,14 +388,25 @@
             "mode": "thresholds"
           },
           "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
             "axisPlacement": "auto",
-            "fillOpacity": 70,
+            "fillOpacity": 80,
+            "gradientMode": "none",
             "hideFrom": {
               "legend": false,
               "tooltip": false,
               "viz": false
             },
-            "lineWidth": 1
+            "lineWidth": 1,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
           },
           "mappings": [],
           "thresholds": {
@@ -408,10 +415,6 @@
               {
                 "color": "green",
                 "value": 0
-              },
-              {
-                "color": "red",
-                "value": 80
               }
             ]
           }
@@ -426,29 +429,40 @@
       },
       "id": 4,
       "options": {
-        "colWidth": 0.9,
+        "barRadius": 0,
+        "barWidth": 0.96,
+        "colorByField": "rain_intensity",
+        "fullHighlight": false,
+        "groupWidth": 0.7,
         "legend": {
+          "calcs": [
+            "lastNotNull"
+          ],
           "displayMode": "list",
           "placement": "bottom",
           "showLegend": true
         },
-        "rowHeight": 0.9,
+        "orientation": "auto",
         "showValue": "auto",
+        "stacking": "none",
         "tooltip": {
           "hideZeros": false,
           "mode": "single",
           "sort": "none"
-        }
+        },
+        "xField": "_time",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 100
       },
       "pluginVersion": "12.3.1",
       "targets": [
         {
-          "query": "from(bucket: \"weather_data_bucket\")\r\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\r\n  |> filter(fn: (r) => r[\"_field\"] == \"longitude\" or \r\n                       r[\"_field\"] == \"latitude\" or \r\n                       r[\"_field\"] == \"temperature\" or\r\n                       r[\"_field\"] == \"humidity\" or\r\n                       r[\"_field\"] == \"rain_intensity\" or\r\n                       r[\"_field\"] == \"wind\" or\r\n                       r[\"_field\"] == \"pressure\" \r\n                       )\r\n  // 1. Aggregazione per allineare i tempi (opzionale se i dati sono già puliti, ma sicuro da tenere)\r\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)\r\n\r\n  // 2. TRASFORMAZIONE: Facciamo il pivot PRIMA di filtrare l ultimo valore\r\n  |> pivot(rowKey:[\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\r\n\r\n  // 3. RAGGRUPPAMENTO E SELEZIONE:\r\n  // Importante: Assicurati che i dati siano raggruppati per il Tag del sensore.\r\n  // Se Influx ha già i dati raggruppati per tag, questo passaggio è automatico, \r\n  // ma per sicurezza forziamo il gruppo e prendiamo l ultimo valore temporale.\r\n  |> group(columns: [\"_measurement\", \"host\", \"sensor_id\"]) // <--- Inserisci qui il nome del tag che identifica il tuo sensore se diverso!\r\n  |> sort(columns: [\"_time\"], desc: true)\r\n\r\n  // 4. PULIZIA: Rimuovi le colonne inutili SOLO ORA, alla fine.\r\n  |> drop(columns: [\"_start\", \"_stop\", \"_measurement\"])",
+          "query": "from(bucket: \"weather_data_bucket\")\r\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\r\n  |> filter(fn: (r) => r[\"_field\"] == \"rain_intensity\"\r\n                       )\r\n  // 1. Aggregazione per allineare i tempi (opzionale se i dati sono già puliti, ma sicuro da tenere)\r\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)\r\n\r\n  // 2. TRASFORMAZIONE: Facciamo il pivot PRIMA di filtrare l ultimo valore\r\n  |> pivot(rowKey:[\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\r\n\r\n  // 3. RAGGRUPPAMENTO E SELEZIONE:\r\n  // Importante: Assicurati che i dati siano raggruppati per il Tag del sensore.\r\n  // Se Influx ha già i dati raggruppati per tag, questo passaggio è automatico, \r\n  // ma per sicurezza forziamo il gruppo e prendiamo l ultimo valore temporale.\r\n  |> group(columns: [\"_measurement\", \"host\", \"sensor_id\"]) // <--- Inserisci qui il nome del tag che identifica il tuo sensore se diverso!\r\n  |> sort(columns: [\"_time\"], desc: true)\r\n\r\n  // 4. PULIZIA: Rimuovi le colonne inutili SOLO ORA, alla fine.\r\n  |> drop(columns: [\"_start\", \"_stop\", \"_measurement\"])",
           "refId": "A"
         }
       ],
-      "title": "Bad events",
-      "type": "status-history"
+      "title": "Rain for time",
+      "type": "barchart"
     }
   ],
   "preload": false,
@@ -465,5 +479,5 @@
   "timezone": "browser",
   "title": "City dashboard (sorprendentemente, funziona)",
   "uid": "ad4bhhn",
-  "version": 17
+  "version": 20
 }

@@ -2,6 +2,7 @@ import asyncio
 import os
 import json
 import random
+import time
 from datetime import datetime
 from aiocoap import Context, Message, PUT
 from dotenv import load_dotenv
@@ -95,6 +96,9 @@ async def send_data():
     protocol = await Context.create_client_context()
     print(f"Sensore {SENSOR_ID} avviato...")
 
+    request_count = 0
+    last_report = time.time()
+
     while True:
         try:
             now = datetime.now()
@@ -120,18 +124,24 @@ async def send_data():
                 "timestamp": now.strftime("%H:%M:%S")
             }).encode('utf-8')
 
-            print(f"Preparando invio dati al server CoAP {COAP_SERVER_URI}...")
+            # print(f"Preparando invio dati al server CoAP {COAP_SERVER_URI}...")
 
             # Spediamo via CoAP
             request = Message(code=PUT, payload=payload, uri=COAP_SERVER_URI)
             await protocol.request(request).response
 
-            print(f"Inviato: Temp {t}°C, Umidità {h}%, Rain Intensity {r}/50, Wind Speed {w} Km/h, Pressure {p} hPa")
+            request_count += 1
+            # print(f"Inviato: Temp {t}°C, Umidità {h}%, Rain Intensity {r}/50, Wind Speed {w} Km/h, Pressure {p} hPa")
+
+            # Report requests per minute every 60s
+            now_ts = time.time()
+            if now_ts - last_report >= 60:
+                print(f"Requests in last minute: {request_count}")
+                request_count = 0
+                last_report = now_ts
 
         except Exception as e:
             print(f"Errore: {e}")
-
-        await asyncio.sleep(1)
 
 
 if (__name__ == "__main__"):
