@@ -140,6 +140,8 @@ async def send_data():
                 request_count = 0
                 last_report = now_ts
 
+            # await asyncio.sleep(1)
+
         except Exception as e:
             print(f"Errore: {e}")
 
